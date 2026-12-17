@@ -1176,22 +1176,25 @@
                    [p (send dc get-pen)])
                (send dc set-brush letterbox-brush)
                (send dc set-pen clear-pen)
+               ;; Use `floor` for the left/top offset, consistent with
+               ;; the slide origin in `paint-slide` and with the placement
+               ;; of a prefetched bitmap in `paint-prefetch`; otherwise,
+               ;; an odd difference leaves an unpainted half-pixel strip
+               (define left (floor (/ (- cw usw) 2)))
+               (define top (floor (/ (- ch ush) 2)))
                (when (< usw cw)
-                 (let ([half (/ (- cw usw) 2)])
-                   (send dc draw-rectangle 0 0 half ch)
-                   (send dc draw-rectangle (- cw half) 0 half ch)))
+                 (send dc draw-rectangle 0 0 left ch)
+                 (send dc draw-rectangle (+ left usw) 0 (- cw left usw) ch))
                (when (< ush ch)
-                 (let ([half (/ (- ch ush) 2)])
-                   (send dc draw-rectangle 0 0 cw half)
-                   (send dc draw-rectangle 0 (- ch half) cw half)))
+                 (send dc draw-rectangle 0 0 cw top)
+                 (send dc draw-rectangle 0 (+ top ush) cw (- ch top ush)))
                (send dc set-brush b)
                (send dc set-pen p)
                (and clip?
                     (begin0
                      (box (send dc get-clipping-region))
                      (send dc set-clipping-rect
-                           (/ (- cw usw) 2)
-                           (/ (- ch ush) 2)
+                           left top
                            usw ush))))))
 
     (define (maybe-set-smoothing dc)
